@@ -112,43 +112,45 @@ Flickable
     signal clicked(var mouse)
     signal doubleClicked(var mouse)
     
-    PinchArea
+    Item
     {
         width: Math.max(flick.contentWidth, flick.width)
         height: Math.max(flick.contentHeight, flick.height)
         
-        property real initialWidth
-        property real initialHeight
-        
-        onPinchStarted: {
-            initialWidth = flick.contentWidth
-            initialHeight = flick.contentHeight
-        }
-        
-        onPinchUpdated: (pinch) => {
-            // adjust content pos due to drag
-            flick.contentX += pinch.previousCenter.x - pinch.center.x
-            flick.contentY += pinch.previousCenter.y - pinch.center.y
-            
-            // resize content
-            flick.resizeContent(Math.min(flick.width * flick.maximumZoomFactor, Math.max(flick.width * 0.7, initialWidth * pinch.scale)),
-                                Math.min(flick.height * flick.maximumZoomFactor, Math.max(flick.height * 0.7, initialHeight * pinch.scale)), pinch.center)
-        }
-        
-        onPinchFinished: {
-            // Move its content within bounds.
-            if (flick.contentWidth < flick.width ||
-                    flick.contentHeight < flick.height) {
-                zoomAnim.x = 0;
-                zoomAnim.y = 0;
-                zoomAnim.width = flick.width;
-                zoomAnim.height = flick.height;
-                zoomAnim.running = true;
-            } else {
-                flick.returnToBounds();
+        PinchHandler {
+            target: null
+            acceptedDevices: PointerDevice.TouchScreen
+            property real initialWidth
+            property real initialHeight
+
+            onActiveChanged: {
+                if (active) {
+                    initialWidth = flick.contentWidth
+                    initialHeight = flick.contentHeight
+                } else if (flick.contentWidth < flick.width || flick.contentHeight < flick.height) {
+                    zoomAnim.x = 0
+                    zoomAnim.y = 0
+                    zoomAnim.width = flick.width
+                    zoomAnim.height = flick.height
+                    zoomAnim.start()
+                } else {
+                    flick.returnToBounds()
+                }
+            }
+
+            onTranslationChanged: (delta) => {
+                if (active) {
+                    flick.contentX -= delta.x
+                    flick.contentY -= delta.y
+                }
+            }
+            onScaleChanged: {
+                if (active)
+                    flick.resizeContent(Math.min(flick.width * flick.maximumZoomFactor, Math.max(flick.width * 0.7, initialWidth * activeScale)),
+                                        Math.min(flick.height * flick.maximumZoomFactor, Math.max(flick.height * 0.7, initialHeight * activeScale)), centroid.position)
             }
         }
-        
+
         ParallelAnimation {
             id: zoomAnim
             property real x: 0

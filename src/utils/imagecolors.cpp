@@ -82,7 +82,6 @@ void ImageColors::setSource(const QVariant &source)
         qDebug() << "can convert to icon";
         setSourceImage(source.value<QIcon>().pixmap(128, 128).toImage());
     } else if (source.canConvert<QString>() || source.canConvert<QUrl>()) {
-        qDebug() << "can convert to string";
         const QString sourceString = source.canConvert<QUrl>() ? source.value<QUrl>().toString() : source.toString();
         if (sourceString.isEmpty())
         {

@@ -549,12 +549,21 @@ Item
                 anchors.fill: parent
                 z: -1
 
-                sourceComponent: PinchArea
+                sourceComponent: Item
                 {
-                    onPinchFinished: (pinch) =>
-                                     {
-                                         resizeContent(pinch.scale)
-                                     }
+                    PinchHandler
+                    {
+                        target: null
+                        acceptedDevices: PointerDevice.TouchScreen
+                        property real gestureScale: 1
+                        onScaleChanged: if (active) gestureScale = activeScale
+                        onActiveChanged: {
+                            if (active)
+                                gestureScale = 1
+                            else
+                                control.resizeContent(gestureScale)
+                        }
+                    }
                 }
             }
 

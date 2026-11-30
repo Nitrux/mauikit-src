@@ -835,6 +835,9 @@ Pane
                             {
                                 id: _delegate
 
+                                // Keep the preview close button above the delegate's mouse area.
+                                contentItem.z: _delegate.mouseArea.z + 1
+
                                 readonly property string overviewFaviconSource:
                                 {
                                     const tab = _listView.contentModel.get(model.tabIndex)

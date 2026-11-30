@@ -812,6 +812,7 @@ Pane
                         Maui.GridBrowser
                         {
                             id: _overviewGrid
+                            clip: true
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             model: _overviewModel
@@ -915,7 +916,12 @@ Pane
 
                                         Rectangle
                                         {
-                                            visible: _delegate.overviewFaviconSource.length > 0
+                                            visible:
+                                            {
+                                                const tab = _listView.contentModel.get(model.tabIndex)
+                                                return tab && typeof tab.faviconSource !== "undefined"
+                                                        && String(tab.faviconSource).length > 0
+                                            }
                                             width: Maui.Style.iconSizes.medium
                                             height: Maui.Style.iconSizes.medium
                                             anchors.top: parent.top
@@ -929,7 +935,12 @@ Pane
                                             {
                                                 anchors.fill: parent
                                                 anchors.margins: Maui.Style.space.small
-                                                imageSource: _delegate.overviewFaviconSource
+                                                imageSource:
+                                                {
+                                                    const tab = _listView.contentModel.get(model.tabIndex)
+                                                    return tab && typeof tab.faviconSource !== "undefined"
+                                                            ? String(tab.faviconSource || "") : ""
+                                                }
                                                 iconSource: ""
                                                 imageSizeHint: Maui.Style.iconSizes.small
                                             }

@@ -247,6 +247,7 @@ T.TextField
     Loader
     {
         id: _subtitleLoader
+        width: control.width
         active: control.Maui.Controls.subtitle && control.Maui.Controls.subtitle.length > 0
         visible: active
 

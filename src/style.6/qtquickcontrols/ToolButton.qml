@@ -162,6 +162,10 @@ T.ToolButton
         sourceComponent: Maui.Badge
         {
             text: control.Maui.Controls.badgeText
+            onPressed: control.down = true
+            onReleased: control.down = undefined
+            onCanceled: control.down = undefined
+            onClicked: control.clicked()
 
             padding: 2
             Maui.Controls.status: Maui.Controls.Negative

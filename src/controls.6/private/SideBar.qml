@@ -129,6 +129,11 @@ Pane
 
     property bool floats : false
 
+    /**
+     * @brief Duration of opening and closing animations in milliseconds. Zero disables animation.
+     */
+    property int animationDuration: 0
+
     visible: position > 0
 
     width: (position * constrainedWidth)
@@ -152,6 +157,17 @@ Pane
         property bool initial: true
         property double position: 0
         property int resizeValue
+
+        Behavior on position
+        {
+            enabled: control.animationDuration > 0
+
+            NumberAnimation
+            {
+                duration: control.animationDuration
+                easing.type: Easing.InOutCubic
+            }
+        }
 
         Binding on position
         {

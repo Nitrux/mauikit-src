@@ -147,7 +147,7 @@
                         x: (control.sideBar.collapsed && !control.sideBar.floats ? control.sideBar.position * (control.sideBar.width) : 0)
                     }
                     
-                    anchors.leftMargin: control.sideBar.collapsed ? 0 : (control.sideBar.floats ? 0 : control.sideBar.width  * control.sideBar.position)
+                    anchors.leftMargin: control.sideBar.collapsed ? 0 : (control.sideBar.floats ? 0 : (control.sideBar.animationDuration > 0 ? control.sideBar.constrainedWidth : control.sideBar.width) * control.sideBar.position)
                     
                     Item
                     {

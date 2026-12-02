@@ -177,6 +177,11 @@ Maui.ItemDelegate
     property bool checked : false
 
     /**
+     * @brief Icon used to mark a checked delegate.
+     */
+    property string checkedIconSource: "emblem-select-remove"
+
+    /**
      * @see GridItemTemplate::fillMode
      */
     property alias fillMode : _template.fillMode
@@ -347,7 +352,7 @@ Maui.ItemDelegate
 
             indicator: Maui.Icon
             {
-                source: "emblem-select-remove"
+                source: control.checkedIconSource
                 anchors.centerIn: parent
                 width: 22
                 height: width

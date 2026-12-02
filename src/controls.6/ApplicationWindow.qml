@@ -277,7 +277,6 @@ Private.BaseWindow
         ignoreUnknownSignals: true
         function onStyleTypeChanged()
         {
-            console.log("THE COLOR STYLE CHANGED FROM ANDROID")
             if(Maui.Handy.isAndroid)
             {
                 setAndroidStatusBarColor()

@@ -50,25 +50,16 @@ Style::Style(QObject *parent) : QObject(parent)
 {
     qGuiApp->installEventFilter(this);
 
-    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this](Qt::ColorScheme type)
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, this, [this](Qt::ColorScheme)
             {
                 if(m_styleType_blocked)
                     return;
 
-                switch(type)
-                {
-                case Qt::ColorScheme::Unknown:
-                    m_styleType = static_cast<Style::StyleType>(m_themeSettings->styleType());
-                    break;
-                case Qt::ColorScheme::Light:
-                    m_styleType = Style::StyleType::Light;
-                    break;
-                case Qt::ColorScheme::Dark:
-                    m_styleType = Style::StyleType::Dark;
-                    break;
-                }
-
-                Q_EMIT styleTypeChanged(styleType());
+                // A platform hint must not replace Auto with the built-in Light/Dark palettes.
+                const auto oldStyleType = styleType();
+                unsetStyeType();
+                if (oldStyleType == styleType())
+                    Q_EMIT styleTypeChanged(styleType());
             });
 
     connect(m_themeSettings, &MauiMan::ThemeManager::styleTypeChanged, this, [this](int type)

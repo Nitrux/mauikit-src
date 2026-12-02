@@ -10,8 +10,12 @@
 #include <QCoreApplication>
 #include <QEvent>
 #include <QFile>
+#include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QGuiApplication>
 #include <QPalette>
+#include <QStandardPaths>
+#include <QTimer>
 
 #include <KColorScheme>
 #include <KConfigGroup>
@@ -43,6 +47,33 @@ BasicThemeDefinition::BasicThemeDefinition(QObject *parent)
         setSystemPaletteColors();
         Q_EMIT changed();
     });
+
+    // Palette changes must also work when the platform theme keeps a stale QPalette.
+    const QString configDirectory = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const QString globalsPath = configDirectory + QStringLiteral("/kdeglobals");
+    auto *paletteWatcher = new QFileSystemWatcher(this);
+    auto *paletteReloadTimer = new QTimer(this);
+    paletteReloadTimer->setSingleShot(true);
+    paletteReloadTimer->setInterval(150);
+    const auto schedulePaletteReload = [paletteReloadTimer] { paletteReloadTimer->start(); };
+    connect(paletteWatcher, &QFileSystemWatcher::fileChanged, paletteReloadTimer, schedulePaletteReload);
+    connect(paletteWatcher, &QFileSystemWatcher::directoryChanged, paletteReloadTimer, [paletteWatcher, paletteReloadTimer, globalsPath] {
+        if (QFile::exists(globalsPath) && !paletteWatcher->files().contains(globalsPath))
+            paletteReloadTimer->start();
+    });
+    connect(paletteReloadTimer, &QTimer::timeout, this, [this, style, paletteWatcher, globalsPath] {
+        // Atomic replacement removes the old file watch.
+        if (QFile::exists(globalsPath) && !paletteWatcher->files().contains(globalsPath))
+            paletteWatcher->addPath(globalsPath);
+        if (style->styleType() == Style::StyleType::Auto) {
+            setSystemPaletteColors();
+            Q_EMIT changed();
+        }
+    });
+    if (QFileInfo(configDirectory).isDir())
+        paletteWatcher->addPath(configDirectory);
+    if (QFile::exists(globalsPath))
+        paletteWatcher->addPath(globalsPath);
 
     connect(style, &Style::styleTypeChanged, this, [this, style](Style::StyleType type)
             {
@@ -201,13 +232,14 @@ bool BasicThemeDefinition::eventFilter(QObject *watched, QEvent *event)
 
 void BasicThemeDefinition::setSystemPaletteColors()
 {
-    const QPalette palette = QGuiApplication::palette();
-
     const QString colorSchemePath = QCoreApplication::instance()->property("KDE_COLOR_SCHEME_PATH").toString();
     const KSharedConfigPtr config = colorSchemePath.isEmpty()
         ? KSharedConfig::openConfig()
         : KSharedConfig::openConfig(colorSchemePath);
     config->reparseConfiguration();
+    const QPalette palette = KConfigGroup(config, QStringLiteral("Colors:Window")).exists()
+        ? KColorScheme::createApplicationPalette(config)
+        : QGuiApplication::palette();
     const KColorScheme header(QPalette::Active, KColorScheme::Header, config);
 
     textColor = palette.color(QPalette::ColorRole::WindowText);

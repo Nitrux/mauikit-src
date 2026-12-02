@@ -132,6 +132,9 @@ bool isIOS()
 
 bool fileExists(const QUrl &path)
 {
+    if (path.isEmpty())
+        return false;
+
     if (!path.isLocalFile()) {
         qWarning() << "URL recived is not a local file" << path;
         return false;

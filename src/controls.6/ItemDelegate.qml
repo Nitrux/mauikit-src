@@ -332,6 +332,7 @@ Control
     contentItem: Item
     {
         id: _content
+        z: 1
 
         MouseArea
         {

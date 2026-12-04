@@ -172,6 +172,16 @@ T.Menu
 
             headerPositioning: ListView.InlineHeader
 
+            header: Loader
+            {
+                id: _headerLoader
+                width: _listView.width
+                asynchronous: true
+                active: control.Maui.Controls.component || (control.title.length > 0)
+                sourceComponent: control.Maui.Controls.component || control.headerItem
+                height: active ? implicitHeight + control.spacing : 0
+            }
+
             model: control.contentModel
             spacing: control.spacing
             currentIndex: control.currentIndex
@@ -213,16 +223,6 @@ T.Menu
             shadowEnabled: true
             shadowColor: "#80000000"
         }
-    }
-
-    Loader
-    {
-        id: _headerLoader
-        width: ListView.view ? ListView.view.width : 0
-        asynchronous: true
-        active: control.Maui.Controls.component || (control.title.length > 0)
-        sourceComponent: control.Maui.Controls.component || headerItem
-        height: active ? implicitHeight : -control.spacing
     }
 
     T.Overlay.modal: Rectangle

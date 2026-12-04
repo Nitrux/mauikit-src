@@ -106,6 +106,170 @@ QQC.TabBar
     property bool showTabs : true
 
     /**
+     * @brief The available width of the scrolling area containing the tab buttons.
+     */
+    readonly property real availableTabsWidth: _content.width
+
+    property var _tabAnimations: []
+    property Item _closingTabsLayer: Item
+    {
+        parent: _content
+        anchors.fill: parent
+        clip: true
+    }
+
+    onContentChildrenChanged: _syncTabAnimations()
+    Component.onCompleted: _syncTabAnimations()
+
+    function _syncTabAnimations()
+    {
+        if (!_tabAnimationComponent)
+            return
+
+        for (let i = 0; i < control.count; ++i)
+        {
+            const button = control.contentModel.get(i)
+            if (!_tabAnimations.some(animation => animation.button === button))
+            {
+                const animation = _tabAnimationComponent.createObject(control, {button: button})
+                _tabAnimations = _tabAnimations.concat([animation])
+            }
+        }
+    }
+
+    function _forgetTabAnimation(animation)
+    {
+        _tabAnimations = _tabAnimations.filter(candidate => candidate !== animation)
+        animation.destroy()
+    }
+
+    Component
+    {
+        id: _tabAnimationComponent
+
+        QtObject
+        {
+            id: animation
+            required property Item button
+            onButtonChanged:
+            {
+                if (!button)
+                    control._forgetTabAnimation(animation)
+            }
+            property bool closing: false
+            property bool ready: false
+            property real previousX: button ? button.x : 0
+            property Translate offset: Translate { }
+            property NumberAnimation movement: NumberAnimation
+            {
+                target: animation.offset
+                property: "x"
+                to: 0
+                duration: Maui.Style.enableEffects ? Maui.Style.units.longDuration : 0
+                easing.type: Easing.InOutQuad
+            }
+            property NumberAnimation fade: NumberAnimation
+            {
+                target: animation.button
+                property: "opacity"
+                duration: Maui.Style.units.longDuration
+                easing.type: Easing.InOutQuad
+                onFinished:
+                {
+                    if (animation.closing)
+                        animation.button.destroy()
+                    else
+                        animation.ready = true
+                }
+            }
+            property Connections tracking: Connections
+            {
+                target: animation.button
+                function onXChanged()
+                {
+                    const previousVisualX = animation.previousX + animation.offset.x
+                    animation.previousX = animation.button.x
+                    if (!animation.ready || animation.closing)
+                        return
+
+                    animation.movement.stop()
+                    animation.offset.x = previousVisualX - animation.button.x
+                    animation.movement.restart()
+                }
+            }
+
+            Component.onCompleted:
+            {
+                const transforms = []
+                for (let i = 0; i < button.transform.length; ++i)
+                    transforms.push(button.transform[i])
+                transforms.push(offset)
+                button.transform = transforms
+
+                previousX = button.x
+                if (Maui.Style.enableEffects && control.visible && control.showTabs)
+                {
+                    fade.from = 0
+                    fade.to = button.opacity
+                    fade.start()
+                }
+                else
+                    ready = true
+            }
+        }
+    }
+
+    function _removeAnimatedTab(button)
+    {
+        if (!button)
+            return
+
+        let index = 0
+        while (index < control.count && control.contentModel.get(index) !== button)
+            ++index
+        if (index === control.count)
+            return
+
+        const animation = _tabAnimations.find(candidate => candidate.button === button)
+        const position = button.mapToItem(_closingTabsLayer, 0, 0)
+
+        // Preserve the closing button while its page and native index disappear.
+        button.width = button.width
+        button.height = button.height
+        if (typeof button.text === "string")
+            button.text = button.text
+        if (button.icon)
+        {
+            button.icon.name = button.icon.name
+            button.icon.source = button.icon.source
+        }
+        if (typeof button.checked === "boolean")
+            button.checked = button.checked
+        button.enabled = false
+
+        if (animation)
+        {
+            animation.closing = true
+            animation.fade.stop()
+            animation.movement.stop()
+            animation.offset.x = 0
+        }
+        control.takeItem(index)
+        button.parent = _closingTabsLayer
+        button.x = position.x
+        button.y = position.y
+
+        if (animation && Maui.Style.enableEffects && control.visible && control.showTabs)
+        {
+            animation.fade.from = button.opacity
+            animation.fade.to = 0
+            animation.fade.start()
+        }
+        else
+            button.destroy()
+    }
+
+    /**
      * @brief This signal is emitted when the "add new tab" button has been clicked.
      * @see showNewTabButton
      */

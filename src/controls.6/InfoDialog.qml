@@ -61,6 +61,13 @@ Dialog
 {
     id: control
 
+    Binding
+    {
+        target: control.footer.contentItem
+        property: "layoutDirection"
+        value: Qt.RightToLeft
+    }
+
     implicitWidth: Maui.Style.units.gridUnit * 28
     spacing: Maui.Style.space.small
 
@@ -110,7 +117,7 @@ Dialog
                 label2.textFormat : TextEdit.AutoText
                 label2.wrapMode: TextEdit.WordWrap
                 
-                iconSizeHint: 64
+                iconSizeHint: 32
                 imageSizeHint: 64
                 spacing: Maui.Style.space.medium
                 label2.color: Maui.Theme.textColor

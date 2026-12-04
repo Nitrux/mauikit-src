@@ -243,6 +243,14 @@ Pane
     onWidthChanged: _tabBar.positionViewAtIndex(control.currentIndex)
     onCurrentIndexChanged: _tabBar.positionViewAtIndex(control.currentIndex)
     onCountChanged: syncTabBarModel()
+    onTabViewButtonChanged:
+    {
+        if (_tabBarModel)
+        {
+            _tabBarModel.clear()
+            syncTabBarModel()
+        }
+    }
 
     function syncTabBarModel()
     {
@@ -547,10 +555,18 @@ Pane
                     Instantiator
                     {
                         model: _tabBarModel
-                        delegate: control.tabViewButton
+                        delegate: QtObject
+                        {
+                            property Item button: null
+                            Component.onCompleted: button = control.tabViewButton.createObject(_tabBar)
+                        }
 
-                        onObjectAdded: (index, object) => _tabBar.insertItem(index, object)
-                        onObjectRemoved: (index, object) => _tabBar.removeItem(object)
+                        onObjectAdded: (index, object) =>
+                        {
+                            if (object.button)
+                                _tabBar.insertItem(index, object.button)
+                        }
+                        onObjectRemoved: (index, object) => _tabBar._removeAnimatedTab(object.button)
                     }
 
                     background: Rectangle
@@ -990,6 +1006,8 @@ Pane
     function closeTab(index)
     {
         const currentIndex = _listView.currentIndex
+        if (index >= 0 && index < _tabBarModel.count)
+            _tabBarModel.remove(index)
         _listView.removeItem(_listView.itemAt(index))
 
         if (_listView.count > 0)

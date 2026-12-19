@@ -22,6 +22,24 @@
 MauiList::MauiList(QObject *parent)
     : QObject(parent)
 {
+    auto invalidate = [this]() { m_lookupIndexes.clear(); };
+    connect(this, &MauiList::preListChanged, this, invalidate);
+    connect(this, &MauiList::postListChanged, this, invalidate);
+    connect(this, &MauiList::preItemAppended, this, invalidate);
+    connect(this, &MauiList::preItemsAppended, this, invalidate);
+    connect(this, &MauiList::preItemAppendedAt, this, invalidate);
+    connect(this, &MauiList::postItemAppended, this, invalidate);
+    connect(this, &MauiList::preItemRemoved, this, invalidate);
+    connect(this, &MauiList::postItemRemoved, this, invalidate);
+    connect(this, &MauiList::updateModel, this, [this](int, const QVector<int> &roles) {
+        if (roles.isEmpty())
+            m_lookupIndexes.clear();
+        else
+            for (const int role : roles)
+                m_lookupIndexes.remove(role);
+    });
+    connect(this, &MauiList::itemMoved, this, invalidate);
+    connect(this, &MauiList::countChanged, this, invalidate);
 }
 
 int MauiList::getCount() const
@@ -50,12 +68,18 @@ bool MauiList::exists(const FMH::MODEL_KEY &key, const QString &value) const
 
 int MauiList::indexOf(const FMH::MODEL_KEY &key, const QString &value) const
 {
-    const auto it = std::find_if(this->items().constBegin(), this->items().constEnd(), [&](const FMH::MODEL &item) -> bool {
-        return item[key] == value;
-    });
-
-    if (it != this->items().constEnd())
-        return (std::distance(this->items().constBegin(), it));
-    else
-        return -1;
+    auto index = m_lookupIndexes.constFind(int(key));
+    if (index == m_lookupIndexes.cend())
+    {
+        QHash<QString, int> rows;
+        const auto &list = items();
+        for (int row = 0; row < list.size(); ++row)
+        {
+            const auto value = list.at(row).value(key);
+            if (!rows.contains(value))
+                rows.insert(value, row);
+        }
+        index = m_lookupIndexes.insert(int(key), std::move(rows));
+    }
+    return index.value().value(value, -1);
 }

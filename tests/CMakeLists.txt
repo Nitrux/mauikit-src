@@ -1,0 +1,5 @@
+find_package(Qt${QT_MAJOR_VERSION} ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Test)
+add_executable(modelupdatetest modelupdatetest.cpp)
+target_link_libraries(modelupdatetest PRIVATE MauiKit${MAUI_MAJOR_VERSION} Qt${QT_MAJOR_VERSION}::Test Qt${QT_MAJOR_VERSION}::Quick)
+add_test(NAME modelupdatetest COMMAND modelupdatetest)
+set_tests_properties(modelupdatetest PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

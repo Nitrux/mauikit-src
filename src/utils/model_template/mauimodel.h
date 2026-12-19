@@ -17,6 +17,8 @@
  */
 
 #pragma once
+#include <QMap>
+#include <QTimer>
 
 #include <QtQmlIntegration/qqmlintegration.h>
 
@@ -213,5 +215,8 @@ public:
 
     void reset();
 private:
+    void flushUpdates();
+    QMap<int, QVector<int>> m_pendingUpdates;
+    QTimer m_updateTimer;
     MauiModel *m_model;
 };

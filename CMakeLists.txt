@@ -182,6 +182,12 @@ add_compile_definitions(QT_DISABLE_DEPRECATED_UP_TO=0x050F00)
 
 add_subdirectory(src)
 
+option(MAUIKIT_BUILD_TESTS "Build model regression tests" OFF)
+if(MAUIKIT_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
 if(BUILD_DEMO)
     add_subdirectory(demo.6)
 endif()

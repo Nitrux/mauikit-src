@@ -259,6 +259,9 @@ Q_SIGNALS:
 private:
     static inline void positionColor(QRgb rgb, QList<ImageData::colorStat> &clusters);
 
+    void schedulePalette(const QImage &image, quint64 revision);
+    quint64 m_paletteRevision = 0;
+    bool m_palettePending = false;
     void watchSourceFile(const QString &path);
     void reloadSourceFile();
     void clearSourceWatcher();

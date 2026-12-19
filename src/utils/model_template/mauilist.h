@@ -239,7 +239,9 @@ public Q_SLOTS:
      */
     QVariantMap get(const int &index) const;
     
-protected:    
+protected:
+    void invalidateLookupIndexes() const { m_lookupIndexes.clear(); }
+
     /**
      * @brief Whether an item with a given key-par value exists in the list.
      * @param key the FMH::MODEL_KEY to look for
@@ -256,6 +258,9 @@ protected:
      */
     int indexOf(const FMH::MODEL_KEY &key, const QString &value) const;
     
+private:
+    mutable QHash<int, QHash<QString, int>> m_lookupIndexes;
+
 Q_SIGNALS:    
     /**
      * @brief This signal should be emitted by the implementation before appending a new item to the list data model.

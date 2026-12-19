@@ -19,6 +19,7 @@
 #include "mauimodel.h"
 #include "mauilist.h"
 #include <QDebug>
+#include <utility>
 #include <QDateTime>
 #include <QRegularExpression>
 
@@ -105,7 +106,9 @@ void MauiModel::clearFilters()
 }
 
 void MauiModel::PrivateAbstractListModel::reset()
-{ 
+{
+    m_updateTimer.stop();
+    m_pendingUpdates.clear();
     this->beginResetModel();
     this->endResetModel();    
 }
@@ -217,8 +220,36 @@ MauiList *MauiModel::getList() const
     return this->m_list;
 }
 
+void MauiModel::PrivateAbstractListModel::flushUpdates()
+{
+    m_updateTimer.stop();
+    const auto pending = std::exchange(m_pendingUpdates, {});
+    auto it = pending.cbegin();
+    while (it != pending.cend())
+    {
+        const int first = it.key();
+        int last = first;
+        auto roles = it.value();
+        std::sort(roles.begin(), roles.end());
+        ++it;
+        while (it != pending.cend() && it.key() == last + 1)
+        {
+            auto nextRoles = it.value();
+            std::sort(nextRoles.begin(), nextRoles.end());
+            if (roles != nextRoles)
+                break;
+            last = it.key();
+            ++it;
+        }
+        if (first >= 0 && last < rowCount())
+            Q_EMIT dataChanged(index(first, 0), index(last, 0), roles);
+    }
+}
+
 void MauiModel::PrivateAbstractListModel::setUpList()
 {
+    m_updateTimer.stop();
+    m_pendingUpdates.clear();
     beginResetModel();
 
     if (m_model->getList())
@@ -230,6 +261,7 @@ void MauiModel::PrivateAbstractListModel::setUpList()
             &MauiList::preItemAppendedAt,
             this,
             [this](int index) {
+                flushUpdates();
                 beginInsertRows(QModelIndex(), index, index);
             },
             Qt::DirectConnection);
@@ -240,6 +272,7 @@ void MauiModel::PrivateAbstractListModel::setUpList()
             this,
             [this]() {
                 const int index = m_model->getList()->getCount();
+                flushUpdates();
                 beginInsertRows(QModelIndex(), index, index);
             },
             Qt::DirectConnection);
@@ -250,6 +283,7 @@ void MauiModel::PrivateAbstractListModel::setUpList()
             this,
             [this](uint count) {
                 const int index = m_model->getList()->getCount();
+                flushUpdates();
                 beginInsertRows(QModelIndex(), index, index + count - 1);
             },
             Qt::DirectConnection);
@@ -268,6 +302,7 @@ void MauiModel::PrivateAbstractListModel::setUpList()
             &MauiList::preItemRemoved,
             this,
             [this](int index) {
+                flushUpdates();
                 beginRemoveRows(QModelIndex(), index, index);
             },
             Qt::DirectConnection);
@@ -291,7 +326,16 @@ void MauiModel::PrivateAbstractListModel::setUpList()
                     return;
                 }
 
-                Q_EMIT this->dataChanged(sourceIndex, sourceIndex, roles);
+                auto existing = m_pendingUpdates.find(index);
+                if (existing == m_pendingUpdates.end())
+                    m_pendingUpdates.insert(index, roles);
+                else if (roles.isEmpty())
+                    existing.value().clear();
+                else if (!existing.value().isEmpty())
+                    for (const auto role : roles)
+                        if (!existing.value().contains(role))
+                            existing.value().append(role);
+                m_updateTimer.start();
             },
             Qt::DirectConnection);
 
@@ -300,6 +344,8 @@ void MauiModel::PrivateAbstractListModel::setUpList()
             &MauiList::preListChanged,
             this,
             [this]() {
+                m_updateTimer.stop();
+                m_pendingUpdates.clear();
                 beginResetModel();
             },
             Qt::DirectConnection);
@@ -316,8 +362,14 @@ void MauiModel::PrivateAbstractListModel::setUpList()
         connect(
             m_model->getList(),
                 &MauiList::itemMoved,
-                m_model, &MauiModel::move,
-                Qt::DirectConnection);
+                this, [this](int from, int to) {
+                    const bool changed = !m_pendingUpdates.isEmpty();
+                    m_pendingUpdates.clear();
+                    m_updateTimer.stop();
+                    m_model->move(from, to);
+                    if (changed && rowCount() > 0)
+                        Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, 0));
+                }, Qt::DirectConnection);
     }
 
     endResetModel();
@@ -349,6 +401,10 @@ MauiModel::PrivateAbstractListModel::PrivateAbstractListModel(MauiModel *model)
     : QAbstractListModel(model)
     , m_model(model)
 {
+    m_updateTimer.setParent(this);
+    m_updateTimer.setSingleShot(true);
+    connect(&m_updateTimer, &QTimer::timeout, this, &PrivateAbstractListModel::flushUpdates);
+
     connect(
         this,
         &QAbstractListModel::rowsInserted,

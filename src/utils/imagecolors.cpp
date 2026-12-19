@@ -257,35 +257,43 @@ QQuickItem *ImageColors::sourceItem() const
     return m_sourceItem;
 }
 
-void ImageColors::update()
+void ImageColors::schedulePalette(const QImage &image, quint64 revision)
 {
+    if (revision != m_paletteRevision)
+        return;
     if (m_futureImageData)
     {
-        auto *previousWatcher = m_futureImageData;
-        m_futureImageData = nullptr;
-        previousWatcher->cancel();
-        previousWatcher->deleteLater();
+        m_palettePending = true;
+        return;
     }
-    auto runUpdate = [this]() {
-        const QImage image = m_sourceImage;
-        QFuture<ImageData> future = QtConcurrent::run([image]() {
-            return generatePalette(image);
-        });
-        auto *watcher = new QFutureWatcher<ImageData>(this);
-        m_futureImageData = watcher;
-        connect(watcher, &QFutureWatcher<ImageData>::finished, this, [this, watcher]() {
-            if (m_futureImageData != watcher)
-            {
-                watcher->deleteLater();
-                return;
-            }
+    if (image.isNull())
+        return;
 
-            m_imageData = watcher->future().result();
-            watcher->deleteLater();
-            m_futureImageData = nullptr;
+    auto *watcher = new QFutureWatcher<ImageData>(this);
+    m_futureImageData = watcher;
+    connect(watcher, &QFutureWatcher<ImageData>::finished, this, [this, watcher, revision]() {
+        m_futureImageData = nullptr;
+        if (revision == m_paletteRevision)
+        {
+            m_imageData = watcher->result();
             Q_EMIT paletteChanged();
-        });
-        watcher->setFuture(future);
+        }
+        watcher->deleteLater();
+        if (m_palettePending)
+        {
+            m_palettePending = false;
+            schedulePalette(m_sourceImage, m_paletteRevision);
+        }
+    });
+    watcher->setFuture(QtConcurrent::run([image]() { return generatePalette(image); }));
+}
+
+void ImageColors::update()
+{
+    const auto revision = ++m_paletteRevision;
+    m_palettePending = false;
+    auto runUpdate = [this, revision]() {
+        schedulePalette(m_sourceImage, revision);
     };
 
     if (!m_sourceItem || !m_window) {

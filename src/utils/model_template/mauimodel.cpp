@@ -256,6 +256,19 @@ void MauiModel::PrivateAbstractListModel::setUpList()
         m_model->getList()->disconnect(this);
 
     if (m_model->getList()) {
+        connect(m_model->getList(), &MauiList::preItemsInserted, this, [this](int first, int last) {
+            flushUpdates();
+            beginInsertRows({}, first, last);
+        }, Qt::DirectConnection);
+        connect(m_model->getList(), &MauiList::preItemsRemoved, this, [this](int first, int last) {
+            flushUpdates();
+            beginRemoveRows({}, first, last);
+        }, Qt::DirectConnection);
+        connect(m_model->getList(), &MauiList::preItemMoved, this, [this](int from, int to) {
+            flushUpdates();
+            beginMoveRows({}, from, from, {}, from < to ? to + 1 : to);
+        }, Qt::DirectConnection);
+        connect(m_model->getList(), &MauiList::postItemMoved, this, [this]() { endMoveRows(); }, Qt::DirectConnection);
         connect(
             m_model->getList(),
             &MauiList::preItemAppendedAt,

@@ -240,7 +240,8 @@ public Q_SLOTS:
     QVariantMap get(const int &index) const;
     
 protected:
-    void invalidateLookupIndexes() const { m_lookupIndexes.clear(); }
+    void invalidateLookupIndexes() const;
+    void reconcileItems(FMH::MODEL_LIST &current, const FMH::MODEL_LIST &replacement, FMH::MODEL_KEY identity);
 
     /**
      * @brief Whether an item with a given key-par value exists in the list.
@@ -258,10 +259,12 @@ protected:
      */
     int indexOf(const FMH::MODEL_KEY &key, const QString &value) const;
     
-private:
-    mutable QHash<int, QHash<QString, int>> m_lookupIndexes;
+Q_SIGNALS:
+    void preItemsInserted(int first, int last);
+    void preItemsRemoved(int first, int last);
+    void preItemMoved(int from, int to);
+    void postItemMoved();
 
-Q_SIGNALS:    
     /**
      * @brief This signal should be emitted by the implementation before appending a new item to the list data model.
      */

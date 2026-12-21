@@ -764,6 +764,41 @@ Item
      }
 
      /**
+      * @brief Append item maps with a string uri, preserving selection order.
+      * In multi-selection mode, itemAdded and uriAdded follow the model update.
+      */
+     function appendMany(entries)
+     {
+          if (control.singleSelection)
+          {
+               for (const item of entries)
+                    append(item.uri, item)
+               return
+          }
+
+          const seen = new Set(_private._uris)
+          const added = []
+          for (const item of entries)
+          {
+               if (seen.has(item.uri))
+                    continue
+
+               seen.add(item.uri)
+               _private._uris.push(item.uri)
+               _private._items.push(item)
+               added.push(item)
+          }
+
+          if (added.length > 0)
+               _urisModel.append(added)
+          for (const item of added)
+          {
+               control.itemAdded(item)
+               control.uriAdded(item.uri)
+          }
+     }
+
+     /**
      * @brief Returns a single string with all the URIs separated by a comma.
      */
      function getSelectedUrisString()

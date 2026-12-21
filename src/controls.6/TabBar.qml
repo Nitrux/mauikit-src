@@ -158,6 +158,7 @@ QQC.TabBar
             }
             property bool closing: false
             property bool ready: false
+            property int previousIndex: -1
             property real previousX: button ? button.x : 0
             property Translate offset: Translate { }
             property NumberAnimation movement: NumberAnimation
@@ -187,9 +188,13 @@ QQC.TabBar
                 target: animation.button
                 function onXChanged()
                 {
+                    // The width animation already moves neighboring tabs through the ListView.
+                    const index = animation.button.QQC.TabBar.index
+                    const indexChanged = index !== animation.previousIndex
+                    animation.previousIndex = index
                     const previousVisualX = animation.previousX + animation.offset.x
                     animation.previousX = animation.button.x
-                    if (!animation.ready || animation.closing)
+                    if (!animation.ready || animation.closing || !indexChanged)
                         return
 
                     animation.movement.stop()
@@ -206,6 +211,7 @@ QQC.TabBar
                 transforms.push(offset)
                 button.transform = transforms
 
+                previousIndex = button.QQC.TabBar.index
                 previousX = button.x
                 if (Maui.Style.enableEffects && control.visible && control.showTabs)
                 {

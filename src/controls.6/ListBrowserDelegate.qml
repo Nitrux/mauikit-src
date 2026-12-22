@@ -264,7 +264,7 @@ Maui.ItemDelegate
 
       Loader
       {
-        asynchronous: true
+        asynchronous: false
         active: control.checked
         visible: active
 

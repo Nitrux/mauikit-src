@@ -48,16 +48,6 @@ bool MAUIKDE::hasMouse()
     return true;
 }
 
-void MAUIKDE::shareFiles(const QList<QUrl> &urls)
-{
-    Q_EMIT this->shareFilesRequest(QUrl::toStringList(urls));
-}
-
-void MAUIKDE::shareText(const QString &)
-{
-}
-
-
 bool MAUIKDE::darkModeEnabled()
 {
     return false;

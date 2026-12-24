@@ -37,23 +37,11 @@ Platform::Platform(QObject *parent)
     m_platform(MAUIKDE::instance())
 #endif
 {
-    connect(m_platform, &AbstractPlatform::shareFilesRequest, this, &Platform::shareFilesRequest);
-
     connect(qApp, &QCoreApplication::aboutToQuit, this, []()
     {
         delete m_instance;
         m_instance = nullptr;
     });
-}
-
-void Platform::shareFiles(const QList<QUrl> &urls)
-{
-    m_platform->shareFiles(urls);
-}
-
-void Platform::shareText(const QString &text)
-{
-    m_platform->shareText(text);
 }
 
 bool Platform::hasKeyboard()

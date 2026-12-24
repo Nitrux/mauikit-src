@@ -32,9 +32,7 @@
 /**
  * @brief Linux/KDE implementation of the MauiKit platform services.
  *
- * This singleton supplies the backend used by Maui.Platform on Linux. File
- * sharing is exposed through AbstractPlatform::shareFilesRequest(); other
- * capabilities reflect what the current backend can provide.
+ * This singleton supplies the backend used by Maui.Platform on Linux.
  */
 class MAUIKDE : public AbstractPlatform
 {
@@ -68,8 +66,6 @@ public Q_SLOTS:
      */
     static void setColorScheme(const QString &schemeName);
     
-    void shareFiles(const QList<QUrl> &urls) override final;
-    void shareText(const QString &text) override final;
     bool hasKeyboard() override final;
     bool hasMouse() override final;
 

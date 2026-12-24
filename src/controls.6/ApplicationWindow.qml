@@ -255,24 +255,6 @@ Private.BaseWindow
 
     Connections
     {
-        target: Maui.Platform
-        ignoreUnknownSignals: true
-        function onShareFilesRequest(urls)
-        {
-            var component =  Qt.createComponent("private/ShareDialog.qml", control)
-            if (component.status == Component.Ready)
-            {
-                var dialog = component.createObject(control, {'urls': urls})
-                dialog.open()
-            }else if (component.status == Component.Error) {
-                // Error Handling
-                console.log("Error loading component:", component.errorString());
-            }
-        }
-    }
-
-    Connections
-    {
         target: Maui.Style
         ignoreUnknownSignals: true
         function onStyleTypeChanged()

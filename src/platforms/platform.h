@@ -12,7 +12,7 @@
 /**
  * @brief Attached access to the current platform-service backend.
  *
- * In QML, use `Maui.Platform` to request file or text sharing and to query
+ * In QML, use `Maui.Platform` to query
  * input-device and appearance capabilities. Availability and behavior depend
  * on the backend selected for the host platform.
  */
@@ -42,8 +42,6 @@ public:
 
     // AbstractPlatform interface
 public Q_SLOTS:
-    void shareFiles(const QList<QUrl> &urls) override final;
-    void shareText(const QString &text) override final;
     bool hasKeyboard() override final;
     bool hasMouse() override final;    
     bool darkModeEnabled() override final;

@@ -1,15 +1,13 @@
 #pragma once
-#include <QList>
 #include <QObject>
 #include <QString>
-#include <QUrl>
 
 #include "mauikit_export.h"
 
 /**
  * @brief Interface for services whose implementation depends on the platform.
  *
- * Platform backends implement sharing, input-device capability queries, and
+ * Platform backends implement input-device capability queries and
  * appearance information. A service may be unavailable on a particular
  * platform; callers should not assume every backend provides an interactive
  * implementation.
@@ -25,23 +23,6 @@ public:
     explicit AbstractPlatform(QObject *parent = nullptr);
 
 public Q_SLOTS:
-
-    /**
-     * Requests that the platform share the files identified by @p urls.
-     *
-     * Backends without a native share UI may emit shareFilesRequest() so the
-     * application can handle the request itself.
-     */
-    virtual void shareFiles(const QList<QUrl> &urls) = 0;
-
-    /**
-     * Requests that the platform share a text string.
-     *
-     * @param urls The text to share.
-     *
-     * This operation may be unavailable on some platform backends.
-     */
-    virtual void shareText(const QString &urls) = 0;
 
     /** Returns whether the platform reports an available physical keyboard. */
     virtual bool hasKeyboard() = 0;
@@ -62,7 +43,5 @@ public Q_SLOTS:
 Q_SIGNALS:
     void hasKeyboardChanged();
     void hasMouseChanged();
-    /** Emitted when file sharing must be handled by the application. */
-    void shareFilesRequest(QStringList urls);
     void darkModeEnabledChanged();
 };

@@ -4,6 +4,8 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QIcon>
+#include <QSettings>
+#include <QSet>
 #include <QStyle>
 #include <QApplication>
 #include <QFontDatabase>
@@ -341,6 +343,49 @@ int getClosest(int val1, int val2,
         return val1;
 }
 
+
+QString Style::toastIcon(const QString &name) const
+{
+    // Never use small monochrome sections for toasts, even when the same icon exists at several sizes.
+    const QString fallback = QStringLiteral("dialog-information");
+    const QString requested = name.startsWith(QStringLiteral("dialog-")) && !name.contains(QLatin1Char('/'))
+        && !name.endsWith(QStringLiteral("-symbolic")) ? name : fallback;
+    const auto paths = QIcon::themeSearchPaths();
+    QStringList themes{QIcon::themeName()};
+    QSet<QString> visited;
+    QString information;
+    while (!themes.isEmpty()) {
+        const QString theme = themes.takeFirst();
+        if (theme.isEmpty() || visited.contains(theme))
+            continue;
+        visited.insert(theme);
+        QString match;
+        int bestSize = 0;
+        for (const auto &path : paths) {
+            const QString base = path + QLatin1Char('/') + theme + QLatin1Char('/');
+            QSettings index(base + QStringLiteral("index.theme"), QSettings::IniFormat);
+            themes.append(index.value(QStringLiteral("Icon Theme/Inherits")).toStringList());
+            const auto sections = index.value(QStringLiteral("Icon Theme/Directories")).toStringList();
+            for (const auto &section : sections) {
+                const int size = index.value(section + QStringLiteral("/Size")).toInt();
+                if (size < 32 || index.value(section + QStringLiteral("/Context")).toString() != QStringLiteral("Status"))
+                    continue;
+                const QString dir = base + section + QLatin1Char('/');
+                for (const auto &suffix : {QStringLiteral(".svg"), QStringLiteral(".png"), QStringLiteral(".svgz")}) {
+                    if (information.isEmpty() && QFileInfo::exists(dir + fallback + suffix))
+                        information = dir + fallback + suffix;
+                    if ((bestSize == 0 || size < bestSize) && QFileInfo::exists(dir + requested + suffix)) {
+                        match = dir + requested + suffix;
+                        bestSize = size;
+                    }
+                }
+            }
+        }
+        if (!match.isEmpty())
+            return match;
+    }
+    return information;
+}
 
 int Style::mapToIconSizes(const int &size)
 {

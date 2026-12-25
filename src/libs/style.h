@@ -413,6 +413,7 @@ public Q_SLOTS:
      * For example for the a size of 36, this function should return a size of 32.
      */
     int mapToIconSizes(const int &size);
+    QString toastIcon(const QString &name) const;
 
 private:
     

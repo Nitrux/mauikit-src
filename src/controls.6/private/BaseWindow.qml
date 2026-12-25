@@ -288,7 +288,7 @@ ApplicationWindow
 
     /**
          * @brief Send an inline notification
-         * @param icon icon name to be used
+         * @param icon Full-color dialog-* status icon. Toasts exclude icon theme sections smaller than 32x32.
          * @param title the notification title
          * @param body the message body of the notification
          * @param actions a list of possible callback actions, this is represented as a button

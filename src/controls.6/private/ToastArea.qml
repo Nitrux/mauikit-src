@@ -443,7 +443,7 @@ Control
     {
         const normalizedActions = normalizeActions(actions)
         const properties = ({
-                                'iconSource': icon,
+                                'iconSource': Maui.Style.toastIcon(icon || ""),
                                 'title': title,
                                 'actions': normalizedActions })
 

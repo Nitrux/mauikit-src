@@ -238,6 +238,7 @@ Item
      * By default this is set to `false`.
      **/
      property bool singleSelection: false
+     property bool dragEnabled: true
 
      /** @brief Whether to show the counter when one item is selected. */
      property bool showSingleItemCount: false
@@ -500,7 +501,7 @@ Item
                          propagateComposedEvents: true
                          property int startX
                          property int startY
-                         Drag.active: drag.active
+                         Drag.active: control.dragEnabled && drag.active
                          Drag.hotSpot.x: 0
                          Drag.hotSpot.y: 0
                          Drag.dragType: Drag.Automatic
@@ -511,6 +512,13 @@ Item
                                     {
                                          if( mouse.source !== Qt.MouseEventSynthesizedByQt)
                                          {
+                                              startX = _counter.x
+                                              startY = _counter.y
+                                              if (!control.dragEnabled) {
+                                                   drag.target = null
+                                                   _mouseArea.Drag.mimeData = {}
+                                                   return
+                                              }
                                               drag.target = _counter
                                               _mouseArea.Drag.imageSource = ""
                                               _counter.grabToImage(function(result)
@@ -519,10 +527,6 @@ Item
                                               }, Qt.size(Math.ceil(_counter.width), Math.ceil(_counter.height)))
 
                                               _mouseArea.Drag.mimeData = { "text/uri-list": control.uris}
-
-                                              startX = _counter.x
-                                              startY = _counter.y
-
                                          }else
                                          {
                                               mouse.accepted = false

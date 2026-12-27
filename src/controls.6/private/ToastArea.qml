@@ -103,7 +103,6 @@ Control
             Keys.forwardTo: _actionRepeater
             Keys.onPressed: (event) =>
                             {
-                                console.log("Key on notification nof", _toast.body, _toast.mindex, event.key === Qt.Key_Enter, _toast.actions.length)
                                 if(event.key === Qt.Key_Return)
                                 {
                                     if(_toast.actions.length >= 1)
@@ -369,10 +368,6 @@ Control
 
                 Keys.enabled: true
                 Keys.forwardTo: currentItem
-                Keys.onPressed: (event) =>
-                                {
-                                    console.log("Key on notification item")
-                                }
 
                 model: _container.contentModel
 

@@ -181,6 +181,10 @@ void MauiModel::setFilterRoleName(QString filter)
 
 bool MauiModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
 {
+    // Layout changes rebuild the proxy mapping even for an unfiltered view.
+    if (filterRegularExpression().pattern().isEmpty())
+        return true;
+
     if (this->filterRole() != Qt::DisplayRole) {
         QModelIndex index = sourceModel()->index(sourceRow, 0, sourceParent);
         const auto data = this->sourceModel()->data(index, this->filterRole()).toString();
@@ -263,6 +267,20 @@ void MauiModel::PrivateAbstractListModel::setUpList()
         connect(m_model->getList(), &MauiList::preItemsRemoved, this, [this](int first, int last) {
             flushUpdates();
             beginRemoveRows({}, first, last);
+        }, Qt::DirectConnection);
+        connect(m_model->getList(), &MauiList::preItemsReordered, this, [this]() {
+            flushUpdates();
+            Q_EMIT layoutAboutToBeChanged({}, QAbstractItemModel::VerticalSortHint);
+        }, Qt::DirectConnection);
+        connect(m_model->getList(), &MauiList::postItemsReordered, this, [this](const QVector<int> &newRows) {
+            // Include indexes created by proxies and selections during layoutAboutToBeChanged.
+            const auto previous = persistentIndexList();
+            QModelIndexList next;
+            next.reserve(previous.size());
+            for (const auto &oldIndex : previous)
+                next.append(index(newRows.at(oldIndex.row()), oldIndex.column()));
+            changePersistentIndexList(previous, next);
+            Q_EMIT layoutChanged({}, QAbstractItemModel::VerticalSortHint);
         }, Qt::DirectConnection);
         connect(m_model->getList(), &MauiList::preItemMoved, this, [this](int from, int to) {
             flushUpdates();
@@ -487,14 +505,13 @@ Qt::ItemFlags MauiModel::PrivateAbstractListModel::flags(const QModelIndex &inde
 
 QHash<int, QByteArray> MauiModel::PrivateAbstractListModel::roleNames() const
 {
-    QHash<int, QByteArray> names;
-    const auto keys = FMH::MODEL_NAME.keys();
-
-    for (const auto &key : keys)
-    {
-        names[key] = QString(FMH::MODEL_NAME[key]).toUtf8();
-    }
-
+    static const auto names = [] {
+        QHash<int, QByteArray> roles;
+        roles.reserve(FMH::MODEL_NAME.size());
+        for (auto it = FMH::MODEL_NAME.cbegin(); it != FMH::MODEL_NAME.cend(); ++it)
+            roles.insert(it.key(), it.value().toUtf8());
+        return roles;
+    }();
     return names;
 }
 

@@ -732,6 +732,39 @@ Item
           removeAtIndex(indexOf(uri))
      }
 
+     /** Remove matching URIs without disturbing the rest of the selection. */
+     function removeMany(urls)
+     {
+          const removed = new Set(Array.from(urls))
+          const selected = _private._uris
+          if (selected.length && selected.every(uri => removed.has(String(uri))))
+          {
+               control.clear()
+               return
+          }
+
+          for (let last = selected.length - 1; last >= 0; --last)
+          {
+               if (!removed.has(String(selected[last])))
+                    continue
+
+               let first = last
+               while (first > 0 && removed.has(String(selected[first - 1])))
+                    --first
+
+               const count = last - first + 1
+               const uris = selected.splice(first, count)
+               const items = _private._items.splice(first, count)
+               _urisModel.remove(first, count)
+               for (let i = count - 1; i >= 0; --i)
+               {
+                    control.itemRemoved(items[i])
+                    control.uriRemoved(uris[i])
+               }
+               last = first
+          }
+     }
+
      /**
      * @brief Returns the index of an item in the selection given its URI
      * @param uri the URI used to append the item

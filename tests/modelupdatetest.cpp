@@ -43,6 +43,25 @@ class ModelUpdateTest : public QObject
 {
     Q_OBJECT
 private Q_SLOTS:
+    void emptyFilterAcceptsAllRows()
+    {
+        TestList list;
+        MauiModel model;
+        model.setList(&list);
+        QCOMPARE(model.rowCount(), 2);
+        model.setFilter(QStringLiteral("^second$"));
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.mappedToSource(0), 1);
+        model.clearFilters();
+        QCOMPARE(model.rowCount(), 2);
+        model.setFilterRole(FMH::MODEL_KEY::LABEL);
+        model.setFilter(QStringLiteral("^first$"));
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.mappedToSource(0), 0);
+        model.clearFilters();
+        QCOMPARE(model.rowCount(), 2);
+    }
+
     void reconciliationPreservesPersistentRows()
     {
         auto item = [](const QString &path, const QString &label) {

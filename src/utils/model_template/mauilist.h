@@ -326,4 +326,8 @@ Q_SIGNALS:
      * @brief This signal should be emitted by the implementation when the number of elements in the list data model varies. For example when an item is removed or added.
      */
     void countChanged();
+
+    // A permutation keeps every item. newRows[oldRow] gives its new row.
+    void preItemsReordered();
+    void postItemsReordered(const QVector<int> &newRows);
 };

@@ -151,7 +151,7 @@ Maui.PopupPage
         id: _stackView
         Layout.fillHeight: true
         Layout.fillWidth: true
-        implicitHeight: Math.max(_content.implicitHeight, currentItem.implicitHeight)+topPadding +bottomPadding
+        implicitHeight: (currentItem ? currentItem.implicitHeight : 0) + topPadding + bottomPadding
 
         initialItem: Maui.SettingsPage
         {

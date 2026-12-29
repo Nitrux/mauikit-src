@@ -124,6 +124,17 @@ Maui.Popup
     id: control
     objectName: "MauiKit PopupPage"
 
+    exit: Transition
+    {
+        NumberAnimation
+        {
+            property: "opacity"
+            to: 0
+            duration: Maui.Style.enableEffects ? Maui.Style.units.longDuration : 0
+            easing.type: Easing.InOutQuad
+        }
+    }
+
     Maui.Theme.colorSet: Maui.Theme.Window
     Maui.Theme.inherit: false
 

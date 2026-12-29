@@ -86,6 +86,7 @@ ApplicationWindow
      * @property list<QtObject> content
      **/
     default property alias content : _content.data
+    readonly property alias _dialogBlurSource: _content
 
     property bool isDialog : false
 
@@ -218,6 +219,30 @@ ApplicationWindow
     
     Overlay.overlay.modal: Item
     {
+        Behavior on opacity
+        {
+            enabled: targetValue === 0 && Maui.Style.enableEffects
+            NumberAnimation
+            {
+                duration: Maui.Style.units.longDuration
+                easing.type: Easing.InOutQuad
+            }
+        }
+
+        Loader
+        {
+            anchors.fill: parent
+            active: Maui.Style.enableEffects && GraphicsInfo.api !== GraphicsInfo.Software
+
+            sourceComponent: MultiEffect
+            {
+                source: _content
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: 0.5
+            }
+        }
+
         Rectangle
         {
             color: Maui.Theme.backgroundColor

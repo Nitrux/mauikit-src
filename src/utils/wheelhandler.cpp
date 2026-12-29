@@ -5,6 +5,7 @@
  */
 
 #include "wheelhandler.h"
+#include "libs/style.h"
 #include <QWheelEvent>
 #include <QQuickWindow>
 
@@ -96,7 +97,8 @@ WheelHandler::WheelHandler(QObject *parent)
         setScrolling(false);
     });
     
-     m_yScrollAnimation.setEasingCurve(QEasingCurve::OutCubic);
+    m_xScrollAnimation.setEasingCurve(QEasingCurve::OutCubic);
+    m_yScrollAnimation.setEasingCurve(QEasingCurve::OutCubic);
 
     connect(QGuiApplication::styleHints(), &QStyleHints::wheelScrollLinesChanged, this, [this](int scrollLines) {
         m_defaultPixelStepSize = 20 * scrollLines;
@@ -140,12 +142,10 @@ void WheelHandler::setTarget(QQuickItem *target)
 
     m_flickable = target;
     m_filterItem->setParentItem(target);
-if (m_yScrollAnimation.targetObject()) {
-        m_yScrollAnimation.stop();
+    for (auto *animation : {&m_xScrollAnimation, &m_yScrollAnimation}) {
+        animation->stop();
+        animation->setTargetObject(target);
     }
-    m_yScrollAnimation.setTargetObject(target);
-    
-  
 
     if (target) {
         target->installEventFilter(this);
@@ -156,9 +156,11 @@ if (m_yScrollAnimation.targetObject()) {
         m_filterItem->setWidth(target->width());
         m_filterItem->setHeight(target->height());
         connect(target, &QQuickItem::widthChanged, m_filterItem, [this, target](){
+            m_xScrollAnimation.stop();
             m_filterItem->setWidth(target->width());
         });
         connect(target, &QQuickItem::heightChanged, m_filterItem, [this, target](){
+            m_yScrollAnimation.stop();
             m_filterItem->setHeight(target->height());
         });
     }
@@ -383,13 +385,10 @@ void WheelHandler::setKeyNavigationEnabled(bool enabled)
 
 void WheelHandler::classBegin()
 {
-    // Initializes smooth scrolling
-    m_engine = qmlEngine(this);
-    // auto units = m_engine->singletonInstance<Style *>("org.kde.kirigami.platform", "Units");
-    m_yScrollAnimation.setDuration(400);
-    // connect(units, &Kirigami::Platform::Units::longDurationChanged, this, [this] {
-    //     m_yScrollAnimation.setDuration(static_cast<Kirigami::Platform::Units *>(sender())->longDuration());
-    // });
+    const auto *units = Style::instance()->property("units").value<Units *>();
+    const int duration = units->property("shortDuration").toInt();
+    m_xScrollAnimation.setDuration(duration);
+    m_yScrollAnimation.setDuration(duration);
 }
 
 void WheelHandler::componentComplete()
@@ -448,75 +447,53 @@ bool WheelHandler::scrollFlickable(QPointF pixelDelta, QPointF angleDelta, Qt::K
     const auto window = m_flickable->window();
     const qreal devicePixelRatio = window != nullptr ? window->devicePixelRatio() : qGuiApp->devicePixelRatio();
 
-    // HACK: Only transpose deltas when not using xcb in order to not conflict with xcb's own delta transposing
-    if (m_primaryOrientation == Qt::Orientation::Horizontal) {
-        angleDelta = angleDelta.transposed();
-        pixelDelta = pixelDelta.transposed();
+    if (m_primaryOrientation == Qt::Horizontal) {
+        if (angleDelta.x() == 0)
+            angleDelta = angleDelta.transposed();
+        if (pixelDelta.x() == 0)
+            pixelDelta = pixelDelta.transposed();
     }
 
-    const qreal xTicks = angleDelta.x() / 120;
-    const qreal yTicks = angleDelta.y() / 120;
-    qreal xChange;
-    qreal yChange;
-    bool scrolled = false;
+    const bool page = (modifiers & m_pageScrollModifiers) != Qt::NoModifier;
+    const bool animate = pixelDelta.isNull() && Style::instance()->enableEffects();
+    const auto scrollAxis = [&](QPropertyAnimation &animation, qreal current, qreal pixels, qreal angle,
+                                qreal step, qreal pageSize, qreal minimum, qreal maximum) {
+        if (maximum <= minimum || (!pixels && !angle)) {
+            if (maximum <= minimum || !pixelDelta.isNull())
+                animation.stop();
+            return false;
+        }
 
-    // Scroll X
-    if (contentWidth > pageWidth) {
-        // Use page size with pageScrollModifiers. Matches QScrollBar, which uses QAbstractSlider behavior.
-        if (modifiers & m_pageScrollModifiers) {
-            xChange = qBound(-pageWidth, xTicks * pageWidth, pageWidth);
-        } else if (pixelDelta.x() != 0) {
-            xChange = pixelDelta.x();
+        const qreal ticks = angle / 120;
+        const qreal delta = pixels ? pixels : page ? qBound(-pageSize, ticks * pageSize, pageSize) : ticks * step;
+        const qreal pending = animation.endValue().toReal();
+        // Accumulate ticks in one direction and reverse from the visible position.
+        const bool continuing = animate && animation.state() == QAbstractAnimation::Running
+            && (current - pending) * delta > 0;
+        const qreal destination = (continuing ? pending : current) - delta;
+        const qreal end = qBound(minimum, std::round(destination * devicePixelRatio) / devicePixelRatio, maximum);
+        if (continuing && end == pending)
+            return true;
+
+        animation.stop();
+        if (current == end)
+            return false;
+        if (animate) {
+            animation.setStartValue(current);
+            animation.setEndValue(end);
+            animation.start();
         } else {
-            xChange = xTicks * m_horizontalStepSize;
+            m_flickable->setProperty(animation.propertyName().constData(), end);
         }
+        return true;
+    };
 
-        // contentX and contentY use reversed signs from what x and y would normally use, so flip the signs
-
-        qreal minXExtent = leftMargin - originX;
-        qreal maxXExtent = width - (contentWidth + rightMargin + originX);
-
-        qreal newContentX = qBound(-minXExtent, contentX - xChange, -maxXExtent);
-        // Flickable::pixelAligned rounds the position, so round to mimic that behavior.
-        // Rounding prevents fractional positioning from causing text to be
-        // clipped off on the top and bottom.
-        // Multiply by devicePixelRatio before rounding and divide by devicePixelRatio
-        // after to make position match pixels on the screen more closely.
-        newContentX = std::round(newContentX * devicePixelRatio) / devicePixelRatio;
-        if (contentX != newContentX) {
-            scrolled = true;
-            m_flickable->setProperty("contentX", newContentX);
-        }
-    }
-
-    // Scroll Y
-    if (contentHeight > pageHeight) {
-        if (modifiers & m_pageScrollModifiers) {
-            yChange = qBound(-pageHeight, yTicks * pageHeight, pageHeight);
-        } else if (pixelDelta.y() != 0) {
-            yChange = pixelDelta.y();
-        } else {
-            yChange = yTicks * m_verticalStepSize;
-        }
-
-        // contentX and contentY use reversed signs from what x and y would normally use, so flip the signs
-
-        qreal minYExtent = topMargin - originY;
-        qreal maxYExtent = height - (contentHeight + bottomMargin + originY);
-
-        qreal newContentY = qBound(-minYExtent, contentY - yChange, -maxYExtent);
-        // Flickable::pixelAligned rounds the position, so round to mimic that behavior.
-        // Rounding prevents fractional positioning from causing text to be
-        // clipped off on the top and bottom.
-        // Multiply by devicePixelRatio before rounding and divide by devicePixelRatio
-        // after to make position match pixels on the screen more closely.
-        newContentY = std::round(newContentY * devicePixelRatio) / devicePixelRatio;
-        if (contentY != newContentY) {
-            scrolled = true;
-            m_flickable->setProperty("contentY", newContentY);
-        }
-    }
-
+    bool scrolled = scrollAxis(m_xScrollAnimation, contentX, pixelDelta.x(), angleDelta.x(),
+                               m_horizontalStepSize, pageWidth, originX - leftMargin,
+                               originX + contentWidth + rightMargin - width);
+    scrolled |= scrollAxis(m_yScrollAnimation, contentY, pixelDelta.y(), angleDelta.y(),
+                           m_verticalStepSize, pageHeight, originY - topMargin,
+                           originY + contentHeight + bottomMargin - height);
     return scrolled;
 }
 
@@ -627,10 +604,9 @@ bool WheelHandler::eventFilter(QObject *watched, QEvent *event)
 
         bool scrolled = false;
         if (m_scrollFlickableTarget || (contentHeight <= pageHeight && contentWidth <= pageWidth)) {
-            // Don't use pixelDelta from the event unless angleDelta is not available
-            // because scrolling by pixelDelta is too slow on Wayland with libinput.
-            QPointF pixelDelta = m_kirigamiWheelEvent.angleDelta().isNull() ? m_kirigamiWheelEvent.pixelDelta() : QPoint(0, 0);
-            scrolled = scrollFlickable(pixelDelta, m_kirigamiWheelEvent.angleDelta(), Qt::KeyboardModifiers(m_kirigamiWheelEvent.modifiers()));
+            const auto pixels = m_kirigamiWheelEvent.pixelDelta();
+            const auto angles = pixels.isNull() ? m_kirigamiWheelEvent.angleDelta() : QPointF();
+            scrolled = scrollFlickable(pixels, angles, Qt::KeyboardModifiers(m_kirigamiWheelEvent.modifiers()));
         }
         setScrolling(scrolled);
 
@@ -641,6 +617,8 @@ bool WheelHandler::eventFilter(QObject *watched, QEvent *event)
     }
 
     case QEvent::TouchBegin: {
+        m_xScrollAnimation.stop();
+        m_yScrollAnimation.stop();
         m_wasTouched = true;
         if (!m_filterMouseEvents) {
             break;
@@ -660,6 +638,8 @@ bool WheelHandler::eventFilter(QObject *watched, QEvent *event)
     }
 
     case QEvent::MouseButtonPress: {
+        m_xScrollAnimation.stop();
+        m_yScrollAnimation.stop();
         // NOTE: Flickable does not handle touch events, only synthesized mouse events
         m_wasTouched = static_cast<QMouseEvent *>(event)->source() != Qt::MouseEventNotSynthesized;
         if (!m_filterMouseEvents) {

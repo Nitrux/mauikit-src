@@ -1,5 +1,6 @@
     import QtQuick
     import QtQuick.Controls
+    import QtQuick.Effects
     
     import org.mauikit.controls as Maui
     import "private" as Private
@@ -153,6 +154,14 @@
                     {
                         id: _content
                         anchors.fill: parent
+
+                        layer.enabled: _overlayLoader.active && Maui.Style.enableEffects && GraphicsInfo.api !== GraphicsInfo.Software
+                        layer.effect: MultiEffect
+                        {
+                            autoPaddingEnabled: false
+                            blurEnabled: true
+                            blur: 0.5
+                        }
                     }
                     
                 }

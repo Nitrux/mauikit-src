@@ -77,6 +77,22 @@ Control
                 control.dismiss()
         }
         
+        Loader
+        {
+            id: toastBackdrop
+            anchors.fill: parent
+            readonly property Item blurSource: ApplicationWindow.window?._dialogBlurSource ?? null
+            active: control.visible && Maui.Style.enableEffects && GraphicsInfo.api !== GraphicsInfo.Software && blurSource !== null
+
+            sourceComponent: MultiEffect
+            {
+                source: toastBackdrop.blurSource
+                autoPaddingEnabled: false
+                blurEnabled: true
+                blur: 0.5
+            }
+        }
+
         Rectangle
         {
             anchors.fill: parent

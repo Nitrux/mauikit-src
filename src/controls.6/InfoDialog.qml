@@ -61,6 +61,29 @@ Dialog
 {
     id: control
 
+    enter: Transition
+    {
+        NumberAnimation
+        {
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Maui.Style.enableEffects ? Maui.Style.units.longDuration : 0
+            easing.type: Easing.OutQuad
+        }
+    }
+
+    exit: Transition
+    {
+        NumberAnimation
+        {
+            property: "opacity"
+            to: 0
+            duration: Maui.Style.enableEffects ? Maui.Style.units.longDuration : 0
+            easing.type: Easing.InOutQuad
+        }
+    }
+
     Binding
     {
         target: control.footer.contentItem

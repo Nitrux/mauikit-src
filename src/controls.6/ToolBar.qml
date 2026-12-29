@@ -64,7 +64,7 @@ import "private" as Private
  *  @image html ToolBar/footbar_sections_color.png
  *  @note The ToolBar sections divided by colors. The middle section [green] is filling the available space.
  *
- *  The bar contents will become flickable/scrollable when the child items do not fit in the available space. There will be shadows indicating that there is content to be discovered to the left or right sides.
+ *  The bar contents will become flickable/scrollable when the child items do not fit in the available space. A thin indicator along the bottom shows the visible portion and scroll position.
  *  @see fits
  *
  *  If the application window is using CSD - there is a useful property to allow dragging and moving the window by pressing the toolbar area. This can also be disabled if it is undesired.
@@ -242,48 +242,21 @@ QQC.ToolBar
          */
     property bool draggable : !Maui.Handy.isMobile
 
-    Loader
+    Rectangle
     {
-        asynchronous: true
-        width: Maui.Style.iconSizes.medium
-        height: parent ? parent.height : 0
-        active: control.background && !mainFlickable.atXEnd && !control.fits
-        visible: active
-        z: 999
-        parent: control.background || control
-        anchors
-        {
-            right: parent ? parent.right : undefined
-            top: parent ? parent.top : undefined
-            bottom: parent ? parent.bottom : undefined
-        }
-
-        sourceComponent: Maui.EdgeShadow
-        {
-            edge: Qt.RightEdge
-        }
-    }
-
-    Loader
-    {
-        parent: control.background || control
-        asynchronous: true
-        width: Maui.Style.iconSizes.medium
-        height: parent ? parent.height : 0
-        active: control.background && !mainFlickable.atXBeginning && !control.fits
-        visible: active
-        z: 999
-        anchors
-        {
-            left: parent ? parent.left : undefined
-            top: parent ? parent.top : undefined
-            bottom: parent ? parent.bottom : undefined
-        }
-
-        sourceComponent: Maui.EdgeShadow
-        {
-            edge: Qt.LeftEdge
-        }
+        parent: control
+        readonly property real inset: Maui.Style.space.small
+        readonly property real trackWidth: Math.max(0, mainFlickable.width - 2 * inset)
+        visible: mainFlickable.contentWidth > mainFlickable.width
+        x: control.leftPadding + _scrollView.x + inset + trackWidth * mainFlickable.visibleArea.xPosition
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Maui.Style.space.tiny / 2
+        width: trackWidth * mainFlickable.visibleArea.widthRatio
+        height: Maui.Style.space.tiny / 2
+        radius: height / 2
+        color: Maui.Theme.textColor
+        opacity: 0.4
+        z: control.contentItem.z + 1
     }
 
     contentItem: Item

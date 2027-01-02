@@ -653,6 +653,19 @@ Pane
                     contentItem: ListView
                     {
                         id: _listView2
+
+                        // Wait for tab changes to settle, including removal at an unchanged index.
+                        function alignCurrentTab()
+                        {
+                            const index = _listView.currentIndex
+                            if (index >= 0 && index < count && width > 0)
+                                positionViewAtIndex(index, ListView.Beginning)
+                        }
+
+                        onCountChanged: Qt.callLater(_listView2.alignCurrentTab)
+                        onCurrentIndexChanged: Qt.callLater(_listView2.alignCurrentTab)
+                        onWidthChanged: Qt.callLater(_listView2.alignCurrentTab)
+
                         model: _listView.contentModel
                         interactive: false
                         currentIndex: _listView.currentIndex
